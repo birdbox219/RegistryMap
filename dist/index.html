@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; worker-src blob:">
+  <meta name="description" content="Explore the Windows Registry from its hives to individual keys, typed values and raw bytes.">
+  <title>Windows Registry Atlas</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./data.js" defer></script>
+  <script src="./atlas.js" defer></script>
+  <link rel="stylesheet" href="./case.css">
+  <script src="./case.mjs" type="module"></script>
+</head>
+<body>
+<header class="mast">
+  <a class="brand" href="#atlas" data-page="atlas"><span class="brand-mark" aria-hidden="true"></span><span>Registry Atlas<span>Windows reference</span></span></a>
+  <nav class="primary" aria-label="Workspaces">
+    <a href="#atlas" data-page="atlas" aria-current="page">Atlas</a>
+    <a href="#case" data-page="case">Offline case</a>
+    <a href="#guide" data-page="guide">Field guide</a>
+    <a href="#practice" data-page="practice">Practice</a>
+  </nav>
+  <div class="search">
+    <label for="find" class="sr-only">Search the registry atlas</label>
+    <input type="search" id="find" placeholder="Find a key, hive, or artifact" autocomplete="off" aria-controls="matches">
+    <kbd aria-hidden="true">/</kbd>
+    <div class="matches" id="matches" hidden></div>
+  </div>
+</header>
+<main>
+<section class="workspace" id="atlas-page" aria-label="Registry atlas">
+  <aside class="sidebar">
+    <div class="sidebar-head"><h2>Registry tree</h2><button class="icon close-sidebar" id="close-tree" aria-label="Close Registry tree">×</button></div>
+    <div class="switch" aria-label="Tree structure">
+      <button id="tree-paths" aria-pressed="true">Registry paths</button>
+      <button id="tree-files" aria-pressed="false">Hive files</button>
+    </div>
+    <nav class="tree" id="tree" aria-label="Registry hierarchy"></nav>
+    <div class="sidebar-foot"><button class="quiet" data-tour="start">Try the SYSTEM route</button></div>
+  </aside>
+  <section class="atlas" aria-label="Map">
+    <div class="map-bar">
+      <button class="outline mobile-tree" id="open-tree">Registry tree</button>
+      <nav class="trail" id="trail" aria-label="Selected location"></nav>
+      <button class="outline restore-inspector" id="open-details">Inspector</button>
+      <button class="outline" id="show-level" title="Zoom to the selected entry">Focus</button>
+    </div>
+    <div class="viewport" id="viewport" tabindex="0" aria-label="Zoomable Registry map. Use the arrow keys to pan and plus or minus to zoom.">
+      <canvas id="drawing" aria-hidden="true"></canvas>
+      <div class="map-nodes" id="map-nodes"></div>
+      <div class="navigator">
+        <div class="zoom-controls">
+          <button class="zoom" id="plus" aria-label="Zoom in">+</button><button class="zoom" id="minus" aria-label="Zoom out">−</button>
+          <button class="zoom fit" id="fit" aria-label="Fit the whole atlas">Fit</button>
+        </div>
+        <button class="minimap" id="minimap" aria-label="Overview map. Click a region to pan."><canvas id="mini" width="150" height="103" aria-hidden="true"></canvas></button>
+      </div>
+    </div>
+    <div class="map-foot">
+      <span id="scale" class="scale">Whole registry</span>
+      <span class="map-tip">Scroll or pinch to zoom. Drag to pan.</span>
+      <span class="map-legend"><i></i> Relationship</span>
+    </div>
+  </section>
+  <aside class="inspector" aria-label="Selection details">
+    <div class="inspector-top"><h2>Inspector</h2><button class="quiet" id="toggle-details" aria-expanded="true">Hide</button></div>
+    <div class="inspector-body" id="inspector" tabindex="-1"></div>
+  </aside>
+</section>
+<section class="case-workspace" id="case-page" aria-label="Offline Registry case" hidden>
+  <aside id="case-sidebar" class="case-sidebar" aria-label="Offline hives">
+    <div class="case-side-head">
+      <h2>Case hives</h2>
+      <button type="button" class="quiet case-mobile" id="case-close-tree">Close</button>
+    </div>
+    <div class="case-source-tools">
+      <button class="solid" id="case-open" type="button">Open hives</button>
+      <button class="quiet" id="case-sample" type="button">Sample case</button>
+      <input type="file" id="case-file" multiple hidden>
+    </div>
+    <nav id="case-tree" class="case-tree" aria-label="Acquired Registry keys"></nav>
+    <p id="case-source-note" class="case-source-note">Files stay in this browser session.</p>
+  </aside>
+  <section class="case-main" aria-label="Case map">
+    <div class="case-map-bar">
+      <button type="button" class="outline case-mobile" id="case-open-tree">Case hives</button>
+      <nav class="trail" id="case-trail" aria-label="Case location"></nav>
+      <button type="button" class="outline" id="case-up" disabled>Zoom out</button>
+    </div>
+    <div class="case-search-area" id="case-search-area" hidden>
+      <form id="case-search-form" class="case-search">
+        <label for="case-query" class="sr-only">Search open hives</label>
+        <input id="case-query" type="search" placeholder="Find a key path or value" autocomplete="off" maxlength="200">
+        <label for="case-scope" class="sr-only">Search scope</label>
+        <select id="case-scope"><option value="">All open hives</option></select>
+        <label class="case-data-toggle"><input type="checkbox" id="case-data"> Include value data</label>
+        <button type="submit" class="outline">Search</button>
+      </form>
+      <div id="case-results" class="case-results" hidden></div>
+    </div>
+    <div id="case-stage" class="case-stage" aria-label="Offline case atlas">
+      <div id="case-map"></div>
+    </div>
+    <div class="case-map-foot"><span id="case-scale">Whole case</span><span id="case-live" role="status" aria-live="polite"></span></div>
+  </section>
+  <aside class="case-inspection" aria-label="Evidence inspector">
+    <div class="inspector-top"><h2>Evidence inspector</h2></div>
+    <div id="case-inspector" class="inspector-body"></div>
+  </aside>
+</section>
+<section class="reading" id="guide-page" aria-label="Field guide" hidden>
+  <nav class="reading-nav" id="guide-nav" aria-label="Field guide topics"></nav>
+  <article class="reading-content" id="guide-content"></article>
+</section>
+<section class="reading practice" id="practice-page" aria-labelledby="practice-title" hidden>
+  <div class="practice-main">
+    <h1 id="practice-title">Practice changing a value</h1>
+    <p>Work with a simulated key, then inspect how a number becomes four bytes.</p>
+    <p class="path-line"><code>HKCU\Software\RegistryMapLab</code></p>
+    <form id="practice-form">
+      <label for="practice-value">SampleNumber <code>REG_DWORD</code></label>
+      <input id="practice-value" name="number" type="text" inputmode="text" value="42" spellcheck="false" aria-describedby="practice-hint">
+      <small id="practice-hint">Enter a decimal integer from 0 to 4294967295, or a hexadecimal value such as 0x2A.</small>
+      <div class="practice-actions">
+        <button class="solid" id="practice-write" type="submit">Create value</button>
+        <button class="outline" id="practice-query" type="button">Query</button>
+        <button class="outline" id="practice-export" type="button" disabled>Export</button>
+        <button class="outline" id="practice-delete" type="button" disabled>Remove value</button>
+        <button class="quiet" id="practice-reset" type="button">Reset</button>
+      </div>
+    </form>
+    <div class="practice-result" id="practice-result" aria-live="polite"></div>
+  </div>
+  <aside class="practice-notes">
+    <h2>Try it in a Windows VM</h2>
+    <p>Use a disposable Windows VM and pick a fresh lab key. If the first query finds an existing key, choose a different name for every command.</p>
+    <pre><code>reg query "HKCU\Software\RegistryMapLab"
+reg add "HKCU\Software\RegistryMapLab" /v SampleNumber /t REG_DWORD /d 42
+reg query "HKCU\Software\RegistryMapLab" /v SampleNumber
+reg export "HKCU\Software\RegistryMapLab" "%TEMP%\RegistryMapLab.reg"
+reg delete "HKCU\Software\RegistryMapLab" /v SampleNumber</code></pre>
+    <p>The practice exercise runs inside this page. The exported text represents changes to the lab key when imported into Windows.</p>
+    <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg" target="_blank" rel="noopener noreferrer">Microsoft reg command reference</a>
+  </aside>
+</section>
+</main>
+</body>
+</html>

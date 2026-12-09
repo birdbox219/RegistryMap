@@ -1,0 +1,11 @@
+{
+  "name": "registry-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:case": "node scripts/build-case-assets.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3"
+  }
+}
